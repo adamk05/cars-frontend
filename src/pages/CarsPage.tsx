@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Car } from "../models/car";
 import { deleteCar, getCars } from "../services/carService";
 import CarCard from '../components/CarCard';
+import { useAuthStore } from '../store/useAuthStore';
 import { useCarUiStore } from '../store/useCarUiStore';
 
 export default function CarsPage() {
@@ -10,12 +11,15 @@ export default function CarsPage() {
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
 
+    const user = useAuthStore((state) => state.user);
     const searchTerm = useCarUiStore((state) => state.searchTerm);
     const setSearchTerm = useCarUiStore((state) => state.setSearchTerm);
     const showFavoritesOnly = useCarUiStore((state) => state.showFavoritesOnly);
     const setShowFavoritesOnly = useCarUiStore((state) => state.setShowFavoritesOnly);
-    const favoriteCarIds = useCarUiStore((state) => state.favoriteCarIds);
+    const favoriteCarIdsByUser = useCarUiStore((state) => state.favoriteCarIdsByUser);
     const removeFavorite = useCarUiStore((state) => state.removeFavorite);
+
+    const favoriteCarIds = user ? favoriteCarIdsByUser[user.id] ?? [] : [];
 
     const normalizedSearchTerm = searchTerm.trim().toLowerCase();
 
@@ -68,7 +72,9 @@ export default function CarsPage() {
         if (confirmed) {
             try {
                 await deleteCar(id);
-                removeFavorite(id);
+                if (user) {
+                    removeFavorite(user.id, id);
+                }
                 setCars((currentCars) => currentCars.filter((car) => car.id !== id));
             } catch (e: any) {
                 window.alert(e?.message || "Error occurred while deleting car");

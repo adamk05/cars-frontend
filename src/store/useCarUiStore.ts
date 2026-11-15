@@ -1,83 +1,77 @@
-import {
-  create,
-} from 'zustand';
-
-import {
-  persist,
-} from 'zustand/middleware';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
 interface CarUiStore {
-  searchTerm: string;
-  showFavoritesOnly: boolean;
-  favoriteCarIds: string[];
+    searchTerm: string;
+    showFavoritesOnly: boolean;
+    // { id_uzytkownika, [id_ulubione_1, id_ulubione_2 , ...] }
+    favoriteCarIdsByUser: Record<string, string[]>;
 
-  setSearchTerm:
-    (value: string) => void;
-
-  setShowFavoritesOnly:
-    (value: boolean) => void;
-
-  toggleFavorite:
-    (id: string) => void;
-
-  removeFavorite:
-    (id: string) => void;
-
-  clearFavorites:
-    () => void;
+    setSearchTerm: (value: string) => void;
+    setShowFavoritesOnly: (value: boolean) => void;
+    toggleFavorite: (userId: string, carId: string) => void;
+    removeFavorite: (userId: string, carId: string) => void;
+    clearFavorites: (userId: string) => void;
 }
 
-export const useCarUiStore =
-  create<CarUiStore>()(
+export const useCarUiStore = create<CarUiStore>()(
     persist(
-      (set) => ({
-        searchTerm: '',
-        showFavoritesOnly: false,
-        favoriteCarIds: [],
+        (set) => ({
+            searchTerm: '',
+            showFavoritesOnly: false,
+            // Klucz = id uzytkownika, wartosc = lista id jego ulubionych aut.
+            favoriteCarIdsByUser: {},
 
-        setSearchTerm: (value) =>
-          set({
-            searchTerm: value,
-          }),
+            setSearchTerm: (value) =>
+                set({
+                    searchTerm: value,
+                }),
 
-        setShowFavoritesOnly: (value) =>
-          set({
-            showFavoritesOnly: value,
-          }),
+            setShowFavoritesOnly: (value) =>
+                set({
+                    showFavoritesOnly: value,
+                }),
 
-        toggleFavorite: (id) =>
-          set((state) => ({
-            favoriteCarIds:
-              state.favoriteCarIds.includes(id)
-                ? state.favoriteCarIds.filter(
-                    (item) => item !== id,
-                  )
-                : [
-                    ...state.favoriteCarIds,
-                    id,
-                  ],
-          })),
+            toggleFavorite: (userId, carId) =>
+                set((state) => {
+                    const current = state.favoriteCarIdsByUser[userId] ?? [];
+                    const updated = current.includes(carId)
+                        ? current.filter((id) => id !== carId)
+                        : [...current, carId];
 
-        removeFavorite: (id) =>
-          set((state) => ({
-            favoriteCarIds:
-              state.favoriteCarIds.filter(
-                (item) => item !== id,
-              ),
-          })),
+                    return {
+                        favoriteCarIdsByUser: {
+                            ...state.favoriteCarIdsByUser,
+                            [userId]: updated,
+                        },
+                    };
+                }),
 
-        clearFavorites: () =>
-          set({
-            favoriteCarIds: [],
-          }),
-      }),
-      {
-        name: 'cars-ui-store',
+            removeFavorite: (userId, carId) =>
+                set((state) => {
+                    const current = state.favoriteCarIdsByUser[userId] ?? [];
 
-        partialize: (state) => ({
-          favoriteCarIds:
-            state.favoriteCarIds,
+                    return {
+                        favoriteCarIdsByUser: {
+                            ...state.favoriteCarIdsByUser,
+                            [userId]: current.filter((id) => id !== carId),
+                        },
+                    };
+                }),
+
+            clearFavorites: (userId) =>
+                set((state) => ({
+                    favoriteCarIdsByUser: {
+                        ...state.favoriteCarIdsByUser,
+                        [userId]: [],
+                    },
+                })),
         }),
-      },
+        {
+            name: 'cars-ui-store',
+            partialize: (state) => ({
+                favoriteCarIdsByUser: state.favoriteCarIdsByUser,
+            }),
+        },
     ),
-  );
+);

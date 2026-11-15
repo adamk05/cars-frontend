@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useParams } from "react-router";
 import type { Car } from "../models/car";
 import { getCarById } from "../services/carService";
+import { useAuthStore } from '../store/useAuthStore';
 import { useCarUiStore } from '../store/useCarUiStore';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faHeart as solidHeart } from '@fortawesome/free-solid-svg-icons';
@@ -14,7 +15,10 @@ export default function CarDetailPage() {
     const [error, setError] = useState<string | null>(null);
     const [car, setCar] = useState<Car | null>(null);
 
-    const favoriteCarIds = useCarUiStore((state) => state.favoriteCarIds);
+    const user = useAuthStore((state) => state.user);
+    const favoriteCarIds = useCarUiStore((state) =>
+        user ? state.favoriteCarIdsByUser[user.id] ?? [] : [],
+    );
     const toggleFavorite = useCarUiStore((state) => state.toggleFavorite);
     const isFavorite = car ? favoriteCarIds.includes(car.id) : false;
 
@@ -57,7 +61,7 @@ export default function CarDetailPage() {
             {!car && !loading && !error && <span className="text-2xl">Car not found</span>}
             {car !== null && !loading && !error && (
                 <div className="flex flex-col w-full rounded-2xl p-5 bg-blue-200">
-                    <div className="w-full"><FontAwesomeIcon onClick={() => toggleFavorite(car.id)} icon={isFavorite ? solidHeart : regularHeart}></FontAwesomeIcon> </div>
+                    <div className="w-full cursor-pointer"><FontAwesomeIcon onClick={() => { if (user) { toggleFavorite(user.id, car.id); } }} icon={isFavorite ? solidHeart : regularHeart}></FontAwesomeIcon> </div>
                     <span className="w-full text-xl">Brand: {car.brand}</span>
                     <span className="w-full text-xl">Model: {car.model}</span>
                     <span className="w-full text-xl">AFC: {car.averageFuelConsumption}</span>

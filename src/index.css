@@ -3,3 +3,8 @@
 @theme {
   --font-sans: "Inter", sans-serif;
 }
+
+.navigation a.active {
+  background-color: #172554;
+  color: #ffffff;
+}
